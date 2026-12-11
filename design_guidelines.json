@@ -1,0 +1,407 @@
+{
+  "project_name": "REAVIA",
+  "domain": "www.reavia.in",
+  "market": "India (INR ₹)",
+  "app_type": "e-commerce",
+  "brand_archetype": "Quiet Luxury + Feminine Contemporary Independent Fashion Label",
+  "target_audience": "College women, young creative professionals, trend-conscious fashion enthusiasts seeking statement pieces with architectural elegance",
+  "brand_personality": [
+    "Feminine",
+    "Sophisticated",
+    "Modern",
+    "Artistic",
+    "Confident",
+    "Trend-Conscious",
+    "Approachable Luxury"
+  ],
+  "visual_identity": {
+    "logo_concept": {
+      "wordmark": "REAVIA (Typographic high-contrast Didone/Cormorant serif with custom tracking tracking-[0.25em] and refined ligature feel)",
+      "monogram_mark": "<svg viewBox='0 0 48 48' fill='none' xmlns='http://www.w3.org/2000/svg'><circle cx='24' cy='24' r='23' stroke='#111111' stroke-width='1'/><path d='M16 34V14H24.5C28 14 30.5 16 30.5 19.5C30.5 22.2 28.8 24.1 26.2 24.8L31.5 34H26.8L22 25.5H19.8V34H16ZM19.8 22H24C26.2 22 27.2 21 27.2 19.5C27.2 18 26.1 17 24 17H19.8V22Z' fill='#111111'/><circle cx='34' cy='15' r='2' fill='#C8A265'/></svg>",
+      "tagline": "Modern Silhouettes • Atelier Craft • Made for Living Artfully"
+    },
+    "forbidden_patterns": [
+      "No generic Shopify or fast-fashion template grid layouts",
+      "No neon gradients, tech purple (#7351B7), or vibrating saturation",
+      "No childish or candy pink overload (strictly muted rose, blush sand, nude champagne)",
+      "No Inter or generic sans-serif for main and section headings",
+      "No cheap full-screen transparent overlays that make text illegible",
+      "No placeholder image URLs like via.placeholder or dummyimage"
+    ]
+  },
+  "typography": {
+    "heading_font": "Playfair Display, Cormorant Garamond, serif",
+    "subheading_font": "Cormorant Garamond, Georgia, serif",
+    "body_font": "Manrope, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+    "mono_meta_font": "JetBrains Mono, SFMono-Regular, Consolas, monospace",
+    "google_fonts_url": "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,600&family=Manrope:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@400;500&display=swap",
+    "scale": {
+      "hero_h1": "text-4xl sm:text-5xl lg:text-6xl font-normal tracking-tight font-serif leading-[1.08]",
+      "section_h2": "text-2xl sm:text-3xl lg:text-4xl font-normal font-serif tracking-tight leading-[1.15]",
+      "subsection_h3": "text-xl sm:text-2xl font-serif font-medium leading-snug",
+      "card_title_h4": "text-base sm:text-lg font-serif tracking-normal font-medium",
+      "eyebrow_label": "text-xs uppercase tracking-[0.22em] font-sans font-semibold text-stone-500",
+      "editorial_lead": "text-base sm:text-lg font-light leading-relaxed text-stone-700",
+      "body": "text-sm sm:text-base leading-relaxed text-stone-600 font-sans",
+      "price": "text-sm sm:text-base font-medium tracking-tight text-stone-900 font-sans",
+      "meta_specs": "text-xs font-mono tracking-wider text-stone-500"
+    }
+  },
+  "colors": {
+    "palette_name": "Atelier Ivory & Rose Quartz",
+    "base": {
+      "cream_ivory": "#FAF8F5",
+      "warm_bone": "#F4F0EA",
+      "champagne_beige": "#EAE3D2",
+      "parchment_tint": "#FAF7F2"
+    },
+    "accents": {
+      "soft_nude": "#E5D9CE",
+      "muted_rose": "#CDB3A6",
+      "dusty_blush": "#DDC4B8",
+      "subtle_gold": "#C8A265",
+      "gold_hover": "#B38F52"
+    },
+    "neutrals": {
+      "charcoal_black": "#121212",
+      "deep_espresso": "#1C1917",
+      "editorial_gray": "#292524",
+      "stone_border": "#E7E2D9",
+      "border_subtle": "#EDE8DF",
+      "soft_text": "#78716C"
+    },
+    "functional": {
+      "surface_card": "#FFFFFF",
+      "surface_translucent": "rgba(250, 248, 245, 0.85)",
+      "surface_dark": "#141210",
+      "tag_badge_bg": "#F4EBE3",
+      "tag_badge_text": "#44342D"
+    }
+  },
+  "image_urls": {
+    "hero_editorial": [
+      {
+        "id": "hero_main",
+        "url": "https://images.unsplash.com/photo-1740069730187-ecb90018bed2?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA3MDB8MHwxfHNlYXJjaHwyfHx3b21hbiUyMGVsZWdhbnQlMjBzdGF0ZW1lbnQlMjBibG91c2UlMjBvdXRkb29yJTIwc3RyZWV0JTIwc3R5bGUlMjBlZGl0b3JpYWx8ZW58MHx8fHwxNzk2MTM5MDc0fDA&ixlib=rb-4.1.0&q=85",
+        "alt": "REAVIA Muse wearing organza neck-tie statement top with architectural ruffles in warm natural afternoon sunlight",
+        "category": "Hero Banner",
+        "role": "Primary kinetic hero portrait in asymmetrical editorial grid with split-reveal mask"
+      },
+      {
+        "id": "hero_secondary_tulle",
+        "url": "https://images.unsplash.com/photo-1779406970957-71df0abe57f8?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzMzl8MHwxfHNlYXJjaHw0fHxmYXNoaW9uJTIwbW9kZWwlMjBwb3J0cmFpdCUyMGx1eHVyeSUyMGNsb3RoaW5nJTIwYWVzdGhldGljJTIwY3JlYW0lMjByb3NlfGVufDB8fHx8MTc5NjEzOTA3NHww&ixlib=rb-4.1.0&q=85",
+        "alt": "Textural close-up: ethereal sheer silk organza veil and draped atelier craftsmanship",
+        "category": "Hero Detail Callout",
+        "role": "Zoom-in floating luxury badge and parallax texture frame"
+      }
+    ],
+    "product_catalog": [
+      {
+        "id": "top_01",
+        "name": "Aurelia Fluted Chiffon Blouse",
+        "price_inr": 3490,
+        "original_price_inr": 4290,
+        "sku": "RV-ST-01",
+        "tag": "Bestseller",
+        "color_palette_family": "Neutral Champagne",
+        "color_variants": [
+          { "name": "Champagne Ivory", "hex": "#EAE3D2" },
+          { "name": "Dusty Nude", "hex": "#D8C5B8" },
+          { "name": "Noir", "hex": "#1A1A1A" }
+        ],
+        "occasion": "Sundowner & Soiree",
+        "fit": "Fluid drape with structural high collar",
+        "fabric": "100% Silk-Touch Cupro Chiffon",
+        "image_url": "https://images.unsplash.com/photo-1740069730187-ecb90018bed2?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA3MDB8MHwxfHNlYXJjaHwyfHx3b21hbiUyMGVsZWdhbnQlMjBzdGF0ZW1lbnQlMjBibG91c2UlMjBvdXRkb29yJTIwc3RyZWV0JTIwc3R5bGUlMjBlZGl0b3JpYWx8ZW58MHx8fHwxNzk2MTM5MDc0fDA&ixlib=rb-4.1.0&q=85",
+        "hover_image_url": "https://images.unsplash.com/photo-1779406970957-71df0abe57f8?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzMzl8MHwxfHNlYXJjaHw0fHxmYXNoaW9uJTIwbW9kZWwlMjBwb3J0cmFpdCUyMGx1eHVyeSUyMGNsb3RoaW5nJTIwYWVzdGhldGljJTIwY3JlYW0lMjByb3NlfGVufDB8fHx8MTc5NjEzOTA3NHww&ixlib=rb-4.1.0&q=85",
+        "rating": 4.9,
+        "reviews_count": 38
+      },
+      {
+        "id": "top_02",
+        "name": "Celeste Sculpted Noir Shell Top",
+        "price_inr": 2990,
+        "original_price_inr": 3690,
+        "sku": "RV-ST-02",
+        "tag": "Signature Cut",
+        "color_palette_family": "Cool Monochrome",
+        "color_variants": [
+          { "name": "Deep Obsidian", "hex": "#121212" },
+          { "name": "Alabaster White", "hex": "#F7F5F0" }
+        ],
+        "occasion": "Gallery Evenings & Dinner",
+        "fit": "Architectural high-neck sleeveless silhouette",
+        "fabric": "Structured Double-Knit Modal Crepe",
+        "image_url": "https://images.unsplash.com/photo-1645996830718-127f7e4f74fc?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDk1Nzd8MHwxfHNlYXJjaHw0fHx3b21hbiUyMHdlYXJpbmclMjBjaGljJTIwc2lsayUyMHRvcCUyMGZhc2hpb24lMjBzdHVkaW8lMjBlZGl0b3JpYWx8ZW58MHx8fHwxNzk2MTM5MDc0fDA&ixlib=rb-4.1.0&q=85",
+        "hover_image_url": "https://images.unsplash.com/photo-1659522761084-79196b64abe4?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDk1Nzd8MHwxfHNlYXJjaHwyfHx3b21hbiUyMHdlYXJpbmclMjBjaGljJTIwc2lsayUyMHRvcCUyMGZhc2hpb24lMjBzdHVkaW8lMjBlZGl0b3JpYWx8ZW58MHx8fHwxNzk2MTM5MDc0fDA&ixlib=rb-4.1.0&q=85",
+        "rating": 4.8,
+        "reviews_count": 42
+      },
+      {
+        "id": "top_03",
+        "name": "Elysia Draped Satin Column Blouse",
+        "price_inr": 3890,
+        "original_price_inr": 4690,
+        "sku": "RV-ST-03",
+        "tag": "Limited Edition",
+        "color_palette_family": "Warm Earth",
+        "color_variants": [
+          { "name": "Champagne Rose", "hex": "#CDB3A6" },
+          { "name": "Tuscan Ochre", "hex": "#B2824C" },
+          { "name": "Pale Pearl", "hex": "#F3EFEA" }
+        ],
+        "occasion": "Festive Luxe & Cocktails",
+        "fit": "Bias-cut liquid silhouette with cascading cuffs",
+        "fabric": "Heavy Weight Luster Mulberry Silk Blend",
+        "image_url": "https://images.unsplash.com/photo-1664076458686-3449062080ac?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDk1Nzd8MHwxfHNlYXJjaHwxfHx3b21hbiUyMHdlYXJpbmclMjBjaGljJTIwc2lsayUyMHRvcCUyMGZhc2hpb24lMjBzdHVkaW8lMjBlZGl0b3JpYWx8ZW58MHx8fHwxNzk2MTM5MDc0fDA&ixlib=rb-4.1.0&q=85",
+        "hover_image_url": "https://images.unsplash.com/photo-1571513800374-df1bbe650e56?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzMzl8MHwxfHNlYXJjaHwxfHxmYXNoaW9uJTIwbW9kZWwlMjBwb3J0cmFpdCUyMGx1eHVyeSUyMGNsb3RoaW5nJTIwYWVzdGhldGljJTIwY3JlYW0lMjByb3NlfGVufDB8fHx8MTc5NjEzOTA3NHww&ixlib=rb-4.1.0&q=85",
+        "rating": 5.0,
+        "reviews_count": 27
+      },
+      {
+        "id": "top_04",
+        "name": "Valeria Romantic Tiered Ruffle Top",
+        "price_inr": 3190,
+        "original_price_inr": 3890,
+        "sku": "RV-ST-04",
+        "tag": "New Season",
+        "color_palette_family": "Neutral Champagne",
+        "color_variants": [
+          { "name": "Soft Blush Lilac", "hex": "#DECED3" },
+          { "name": "Ivory Bone", "hex": "#FAF8F5" }
+        ],
+        "occasion": "Campus Chic & Brunch",
+        "fit": "Relaxed poetic tiers with smocked gathered cuffs",
+        "fabric": "Handwoven Featherlight Cotton Batiste",
+        "image_url": "https://images.unsplash.com/photo-1751385489358-05fbf5fafb0c?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA3MDB8MHwxfHNlYXJjaHwzfHx3b21hbiUyMGVsZWdhbnQlMjBzdGF0ZW1lbnQlMjBibG91c2UlMjBvdXRkb29yJTIwc3RyZWV0JTIwc3R5bGUlMjBlZGl0b3JpYWx8ZW58MHx8fHwxNzk2MTM5MDc0fDA&ixlib=rb-4.1.0&q=85",
+        "hover_image_url": "https://images.pexels.com/photos/19909750/pexels-photo-19909750.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+        "rating": 4.7,
+        "reviews_count": 31
+      },
+      {
+        "id": "top_05",
+        "name": "Seraphina Sculpted Studio Corset Blouse",
+        "price_inr": 3690,
+        "original_price_inr": 4490,
+        "sku": "RV-ST-05",
+        "tag": "Trending",
+        "color_palette_family": "Cool Monochrome",
+        "color_variants": [
+          { "name": "Oatmeal Milk", "hex": "#E8E2D8" },
+          { "name": "Midnight Charcoal", "hex": "#1F1D1A" }
+        ],
+        "occasion": "Date Night & Concerts",
+        "fit": "Flexible internal boning with square neckline",
+        "fabric": "Italian Linen-Tencel Structured Twill",
+        "image_url": "https://images.unsplash.com/photo-1659522761084-79196b64abe4?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDk1Nzd8MHwxfHNlYXJjaHwyfHx3b21hbiUyMHdlYXJpbmclMjBjaGljJTIwc2lsayUyMHRvcCUyMGZhc2hpb24lMjBzdHVkaW8lMjBlZGl0b3JpYWx8ZW58MHx8fHwxNzk2MTM5MDc0fDA&ixlib=rb-4.1.0&q=85",
+        "hover_image_url": "https://images.unsplash.com/photo-1645996830718-127f7e4f74fc?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDk1Nzd8MHwxfHNlYXJjaHw0fHx3b21hbiUyMHdlYXJpbmclMjBjaGljJTIwc2lsayUyMHRvcCUyMGZhc2hpb24lMjBzdHVkaW8lMjBlZGl0b3JpYWx8ZW58MHx8fHwxNzk2MTM5MDc0fDA&ixlib=rb-4.1.0&q=85",
+        "rating": 4.9,
+        "reviews_count": 54
+      },
+      {
+        "id": "top_06",
+        "name": "Marlowe Golden Ochre Atelier Jacket-Top",
+        "price_inr": 4290,
+        "original_price_inr": 5190,
+        "sku": "RV-ST-06",
+        "tag": "Editor's Pick",
+        "color_palette_family": "Warm Earth",
+        "color_variants": [
+          { "name": "Gilded Ochre", "hex": "#C8A265" },
+          { "name": "Espresso Brown", "hex": "#30261E" }
+        ],
+        "occasion": "Gallery Openings & Creative Work",
+        "fit": "Structured wrap silhouette with tortoiseshell buckle",
+        "fabric": "Raw Filament Silk with Cotton Weave",
+        "image_url": "https://images.unsplash.com/photo-1571513800374-df1bbe650e56?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzMzl8MHwxfHNlYXJjaHwxfHxmYXNoaW9uJTIwbW9kZWwlMjBwb3J0cmFpdCUyMGx1eHVyeSUyMGNsb3RoaW5nJTIwYWVzdGhldGljJTIwY3JlYW0lMjByb3NlfGVufDB8fHx8MTc5NjEzOTA3NHww&ixlib=rb-4.1.0&q=85",
+        "hover_image_url": "https://images.unsplash.com/photo-1664076458686-3449062080ac?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDk1Nzd8MHwxfHNlYXJjaHwxfHx3b21hbiUyMHdlYXJpbmclMjBjaGljJTIwc2lsayUyMHRvcCUyMGZhc2hpb24lMjBzdHVkaW8lMjBlZGl0b3JpYWx8ZW58MHx8fHwxNzk2MTM5MDc0fDA&ixlib=rb-4.1.0&q=85",
+        "rating": 5.0,
+        "reviews_count": 19
+      }
+    ],
+    "brand_story_and_editorial": [
+      {
+        "id": "atelier_craft",
+        "url": "https://images.unsplash.com/photo-1571513800374-df1bbe650e56?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzMzl8MHwxfHNlYXJjaHwxfHxmYXNoaW9uJTIwbW9kZWwlMjBwb3J0cmFpdCUyMGx1eHVyeSUyMGNsb3RoaW5nJTIwYWVzdGhldGljJTIwY3JlYW0lMjByb3NlfGVufDB8fHx8MTc5NjEzOTA3NHww&ixlib=rb-4.1.0&q=85",
+        "title": "The Tactile Atelier",
+        "description": "Crafted in small batches with conscious fabrics, fluid drape, and timeless pattern-making."
+      },
+      {
+        "id": "street_urban_muse",
+        "url": "https://images.pexels.com/photos/19909750/pexels-photo-19909750.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+        "title": "Metropolitan Rhythm",
+        "description": "Designed for transitions from Bombay art galleries to Bangalore rooftop sundowners."
+      },
+      {
+        "id": "fabric_movement",
+        "url": "https://images.pexels.com/photos/41274612/pexels-photo-41274612.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+        "title": "Sunlit Contrast",
+        "description": "Vibrant backdrop pairing warm terracotta and clean ivory tailoring."
+      },
+      {
+        "id": "casual_sophisticate",
+        "url": "https://images.unsplash.com/photo-1589351189946-b8eb5e170ba6?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA3MDB8MHwxfHNlYXJjaHwxfHx3b21hbiUyMGVsZWdhbnQlMjBzdGF0ZW1lbnQlMjBibG91c2UlMjBvdXRkb29yJTIwc3RyZWV0JTIwc3R5bGUlMjBlZGl0b3JpYWx8ZW58MHx8fHwxNzk2MTM5MDc0fDA&ixlib=rb-4.1.0&q=85",
+        "title": "Effortless Layering",
+        "description": "Monochrome layered knit with relaxed street-style ease."
+      }
+    ],
+    "instagram_gallery": [
+      {
+        "id": "insta_01",
+        "handle": "@reavia.in",
+        "caption": "Aurelia top catching golden hour in Bandra • #REAVIAMuse",
+        "likes": "1.4k",
+        "url": "https://images.unsplash.com/photo-1740069730187-ecb90018bed2?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA3MDB8MHwxfHNlYXJjaHwyfHx3b21hbiUyMGVsZWdhbnQlMjBzdGF0ZW1lbnQlMjBibG91c2UlMjBvdXRkb29yJTIwc3RyZWV0JTIwc3R5bGUlMjBlZGl0b3JpYWx8ZW58MHx8fHwxNzk2MTM5MDc0fDA&ixlib=rb-4.1.0&q=85"
+      },
+      {
+        "id": "insta_02",
+        "handle": "@reavia.in",
+        "caption": "Atelier notes: zero synthetic stiffeners, just organic body contouring",
+        "likes": "980",
+        "url": "https://images.unsplash.com/photo-1779406970957-71df0abe57f8?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzMzl8MHwxfHNlYXJjaHw0fHxmYXNoaW9uJTIwbW9kZWwlMjBwb3J0cmFpdCUyMGx1eHVyeSUyMGNsb3RoaW5nJTIwYWVzdGhldGljJTIwY3JlYW0lMjByb3NlfGVufDB8fHx8MTc5NjEzOTA3NHww&ixlib=rb-4.1.0&q=85"
+      },
+      {
+        "id": "insta_03",
+        "handle": "@reavia.in",
+        "caption": "The Celeste top styled for after-hours drinks • Minimalist sculpture",
+        "likes": "2.1k",
+        "url": "https://images.unsplash.com/photo-1645996830718-127f7e4f74fc?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDk1Nzd8MHwxfHNlYXJjaHw0fHx3b21hbiUyMHdlYXJpbmclMjBjaGljJTIwc2lsayUyMHRvcCUyMGZhc2hpb24lMjBzdHVkaW8lMjBlZGl0b3JpYWx8ZW58MHx8fHwxNzk2MTM5MDc0fDA&ixlib=rb-4.1.0&q=85"
+      },
+      {
+        "id": "insta_04",
+        "handle": "@reavia.in",
+        "caption": "Champagne tones against warm Indian skin tones. True neutrals.",
+        "likes": "1.7k",
+        "url": "https://images.unsplash.com/photo-1664076458686-3449062080ac?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDk1Nzd8MHwxfHNlYXJjaHwxfHx3b21hbiUyMHdlYXJpbmclMjBjaGljJTIwc2lsayUyMHRvcCUyMGZhc2hpb24lMjBzdHVkaW8lMjBlZGl0b3JpYWx8ZW58MHx8fHwxNzk2MTM5MDc0fDA&ixlib=rb-4.1.0&q=85"
+      }
+    ],
+    "journal_articles": [
+      {
+        "id": "journal_01",
+        "title": "On Subversive Feminity: Why the Statement Top is Modern Armor",
+        "category": "Essay & Styling",
+        "read_time": "4 min read",
+        "date": "Dec 2026",
+        "summary": "Moving past uniform minimalism to rediscover texture, volume, and deliberate romanticism.",
+        "image_url": "https://images.unsplash.com/photo-1751385489358-05fbf5fafb0c?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA3MDB8MHwxfHNlYXJjaHwzfHx3b21hbiUyMGVsZWdhbnQlMjBzdGF0ZW1lbnQlMjBibG91c2UlMjBvdXRkb29yJTIwc3RyZWV0JTIwc3R5bGUlMjBlZGl0b3JpYWx8ZW58MHx8fHwxNzk2MTM5MDc0fDA&ixlib=rb-4.1.0&q=85"
+      },
+      {
+        "id": "journal_02",
+        "title": "Skin Tone Friendly Tones: Dressing in Warm Sand, Champagne & Muted Rose",
+        "category": "Palette Guide",
+        "read_time": "5 min read",
+        "date": "Nov 2026",
+        "summary": "How our studio calibrated undertones to complement deep olive, golden, and wheatish complexions.",
+        "image_url": "https://images.unsplash.com/photo-1571513800374-df1bbe650e56?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzMzl8MHwxfHNlYXJjaHwxfHxmYXNoaW9uJTIwbW9kZWwlMjBwb3J0cmFpdCUyMGx1eHVyeSUyMGNsb3RoaW5nJTIwYWVzdGhldGljJTIwY3JlYW0lMjByb3NlfGVufDB8fHx8MTc5NjEzOTA3NHww&ixlib=rb-4.1.0&q=85"
+      }
+    ]
+  },
+  "layout_and_grids": {
+    "philosophy": "Asymmetric Swiss & Editorial Bento Grid. Deliberate tension, generous whitespace, sharp 1px borders (#E7E2D9), floating editorial callouts.",
+    "spacing_scale": {
+      "section_padding_y": "py-20 sm:py-28 lg:py-36",
+      "container_max_w": "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8",
+      "grid_gap": "gap-6 sm:gap-8 lg:gap-12"
+    },
+    "hero_composition": {
+      "type": "Asymmetric Editorial Canvas with Kinetic Mask Reveal",
+      "left_col": "col-span-12 lg:col-span-7 flex flex-col justify-between pr-0 lg:pr-12",
+      "right_col": "col-span-12 lg:col-span-5 relative mt-8 lg:mt-0",
+      "image_treatment": "Clipped frame with inset border, subtle floating badge, and cursor-following tilt interaction"
+    },
+    "marquee_protocol": {
+      "type": "Editorial Slow Drift Ribbon",
+      "text": "ATELIER EDITIONS • PURE SILK & CUPRO DRAPERY • REAVIA STATEMENT TOPS • DESIGNED IN BOMBAY • ARCHITECTURAL SILHOUETTES • INDIA WIDE COMPLIMENTARY SHIPPING OVER ₹2,500 • ",
+      "style": "bg-[#FAF7F2] border-y border-[#E7E2D9] py-4 text-xs font-serif uppercase tracking-[0.25em] text-stone-700"
+    }
+  },
+  "motion_and_interactions": {
+    "engine": "framer-motion + lenis smooth scroll",
+    "signature_moments": [
+      {
+        "name": "Line-by-line masked text reveal",
+        "target": "Hero H1 and Section H2 Headings",
+        "implementation": "Overflow hidden parent with motion.span y: '100%' to y: '0%', transition duration 0.9s ease [0.22, 1, 0.36, 1], staggered by 0.12s"
+      },
+      {
+        "name": "Image spotlight / curtain reveal",
+        "target": "Product Card hover and Hero Image on-load",
+        "implementation": "Scale transition from 1.0 to 1.04 on hover with gentle ease, opacity crossfade between front and back editorial model pose"
+      },
+      {
+        "name": "Outfit Studio Interactive Mix & Match",
+        "target": "Interactive styling drawer / toggle",
+        "implementation": "Live canvas allowing users to pair tops with silk trousers, pleated skirts, or tailored blazers with instant price and look preview"
+      },
+      {
+        "name": "Skin-tone Palette Filter Bar",
+        "target": "Shop by Colour Palette section",
+        "implementation": "Tabbed interactive switcher (Warm Earth / Cool Obsidian / Neutral Champagne / Rosy Nude) that dynamically re-orders catalog and updates ambient page tint"
+      }
+    ]
+  },
+  "components_and_routes": {
+    "routes": [
+      {
+        "path": "/",
+        "name": "Home",
+        "description": "Full editorial homepage with Announcement bar, Header with logo, Kinetic Hero, Marquee, Featured Collection, Shop by Occasion, Bestsellers, Skin-Tone Palette selector, Outfit Studio teaser, Atelier story, Instagram grid, Journal preview, Newsletter, and Footer"
+      },
+      {
+        "path": "/shop",
+        "name": "Shop / Catalog",
+        "description": "Product listing with multi-facet filters: Category, Occasion, Colour Palette family, Size (XS, S, M, L, XL), Price range slider, Sort by (Featured, Price: Low to High, Price: High to Low, Rating)"
+      },
+      {
+        "path": "/product/:id",
+        "name": "Product Detail Page",
+        "description": "High-fidelity editorial PDP: Multiview thumbnail gallery, video-style motion frame, Size selector with Indian sizing guide (Bust, Waist, Hip in inches), Colour variant swatches, In-depth fabric & wash care accordion, Model stats (e.g. 'Model is 5'9 wearing size S'), Real customer reviews with verified badges, 'Complete The Look' recommendations, and Sticky Quick-Add bar"
+      },
+      {
+        "path": "/outfit-studio",
+        "name": "Outfit Studio",
+        "description": "Interactive interactive styling suite where users create, customize, and save custom ensembles"
+      },
+      {
+        "path": "/story",
+        "name": "Our Story",
+        "description": "The REAVIA atelier manifesto, slow-fashion philosophy, and Indian craftsmanship tribute"
+      },
+      {
+        "path": "/journal",
+        "name": "REAVIA Journal",
+        "description": "Editorial essays on silhouettes, skin undertones, and contemporary dressing"
+      }
+    ],
+    "interactive_elements": [
+      "Slide-out Cart Drawer with free shipping threshold bar (₹2,500), coupon code field, and instant checkout trigger",
+      "Slide-out Wishlist Drawer with quick move-to-cart",
+      "Quick-View modal for product grid tiles",
+      "Currency indicator ₹ (INR) with tax-included badge",
+      "Size Guide modal with detailed measurement chart and fit quiz helper"
+    ]
+  },
+  "instructions_to_main_agent": [
+    "Install and verify essential packages: yarn add framer-motion lucide-react sonner clsx tailwind-merge canvas-confetti lenis",
+    "Embed Google Fonts directly in public/index.html or @import in index.css (Cormorant Garamond, Playfair Display, Manrope, JetBrains Mono)",
+    "Implement an original typographic SVG monogram and wordmark for REAVIA in the Navigation component with perfect optical alignment",
+    "Never use pure black #000000 or generic gray backgrounds; use #FAF8F5 (Ivory), #FAF7F2 (Warm Cream), #E7E2D9 (Subtle Border), and #121212 (Noir)",
+    "Ensure every interactive element has a clear 'data-testid' attribute (e.g., 'data-testid=\"nav-shop-link\"', 'data-testid=\"add-to-cart-button\"', 'data-testid=\"filter-palette-warm\"')",
+    "Provide a working Cart and Wishlist state in React context or localStorage so users can add products, update quantities, view subtotals in INR ₹, and test the full e-commerce flow seamlessly",
+    "Include both Studio clean editorial photography and Street/Outdoor fashion photos as specified in the user preferences",
+    "Keep typography strictly disciplined: Headings must use Playfair Display or Cormorant Garamond; Body must use Manrope with generous leading; Eyebrows must be uppercase with tracking-[0.2em]",
+    "Do not add generic centered text blocks. Build asymmetrical layouts with editorial numbers ('01 / 06'), floating designer tags, and high-craft framing."
+  ],
+  "UNIVERSAL GUIDELINES FOR MAIN AGENT": [
+    "You tend to converge toward generic, 'on distribution' outputs. Avoid this: make creative, distinctive frontends that surprise and delight.",
+    "Dark colors look good when used independently without gradients. DO NOT use dark colors as gradients.",
+    "Don't make generic centered layouts, simplistic gradients, and uniform styling.",
+    "Create depth through layered design elements with z-index hierarchy and delicate 1px borders.",
+    "Use glass-morphism effects with backdrop filters (12-24px blur) only for floating navbars or modals, never plain translucent muddy panels.",
+    "You MUST NOT apply universal transition (e.g. 'transition: all'). Always add transitions for specific interactive elements.",
+    "You MUST NOT center align the app container; do not add text-align: center to root containers.",
+    "NEVER use AI assistant Emoji characters (like 🤖, 🧠, 💡) for icons. Use lucide-react or clean SVG strokes.",
+    "Use 2-3x more spacing than feels comfortable. Cramped designs look cheap.",
+    "Main agent relies on the provided image URLs. Missing categories or placeholders are strictly forbidden."
+  ]
+}
