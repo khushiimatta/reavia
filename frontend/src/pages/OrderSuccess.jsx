@@ -8,13 +8,19 @@ export default function OrderSuccess() {
   const { orderId } = useParams();
   const location = useLocation();
   const [order, setOrder] = useState(location.state?.order || null);
+  const [loadError, setLoadError] = useState("");
   const fired = useRef(false);
 
   useEffect(() => {
+    const suppliedToken = location.state?.guest_access_token || location.state?.order?.guest_access_token;
+    if (suppliedToken) sessionStorage.setItem(`reavia_order_token_${orderId}`, suppliedToken);
     if (!order) {
-      api.get(`/orders/${orderId}`).then((r) => setOrder(r.data)).catch(() => {});
+      const token = suppliedToken || sessionStorage.getItem(`reavia_order_token_${orderId}`);
+      api.get(`/orders/${orderId}`, { params: token ? { access_token: token } : {} })
+        .then((r) => { setOrder(r.data); setLoadError(""); })
+        .catch(() => setLoadError("We couldn't retrieve this order in this browser session. Please sign in to your account or contact support with your order number."));
     }
-  }, [order, orderId]);
+  }, [order, orderId, location.state]);
 
   useEffect(() => {
     if (order && !fired.current) {
@@ -26,7 +32,9 @@ export default function OrderSuccess() {
   if (!order) {
     return (
       <div data-testid="order-loading" className="mx-auto max-w-7xl px-4 py-32 text-center sm:px-6">
-        <p className="font-serif-body text-2xl text-stone-500">Confirming your order…</p>
+        <p className="font-serif-body text-2xl text-stone-500">{loadError ? "We couldn't confirm this page" : "Confirming your order…"}</p>
+        {loadError && <p className="mx-auto mt-4 max-w-md text-sm text-stone-500">{loadError}</p>}
+        {loadError && <Link to="/shop" className="mt-6 inline-block underline">Return to the shop</Link>}
       </div>
     );
   }
@@ -42,7 +50,7 @@ export default function OrderSuccess() {
       </h1>
       <p className="mt-4 max-w-md text-sm font-light leading-relaxed text-stone-600">
         Order <span data-testid="order-id" className="font-medium text-stone-800">{order.order_id}</span> is confirmed for Cash on Delivery.
-        A confirmation has been sent to {order.email}. Pay {inr(order.total)} when it arrives.
+        Order updates are associated with {order.email}. Pay {inr(order.total)} when it arrives.
       </p>
 
       <div className="mt-10 border border-[#E7E2D9] bg-[#FAF7F2] p-8" data-testid="order-summary-card">
