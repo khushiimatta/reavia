@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { api, inr, formatApiError } from "../lib/api";
@@ -10,7 +10,8 @@ import { Banknote } from "lucide-react";
 const EMPTY = { full_name: "", phone: "", line1: "", line2: "", city: "", state: "", pincode: "" };
 
 export default function CheckoutPage() {
-  const { cartId, cartItems, cartSubtotal, productsById, clearCart } = useShop();
+  const { cartId, cartItems, cartSubtotal, productsById, cartLoading, cartSaving } = useShop();
+  const checkoutId = useRef(window.crypto?.randomUUID?.() || `reavia-${Date.now()}-${Math.random().toString(36).slice(2)}`);
   const { user } = useAuth();
   const navigate = useNavigate();
   const [email, setEmail] = useState(user?.email || "");
@@ -21,6 +22,11 @@ export default function CheckoutPage() {
 
   const shipping = cartSubtotal - discount >= 2500 ? 0 : 99;
   const total = Math.max(0, cartSubtotal - discount + shipping);
+
+  useEffect(() => {
+    setDiscount(0);
+    setCoupon("");
+  }, [cartSubtotal]);
 
   const applyCoupon = async () => {
     try {
@@ -43,14 +49,13 @@ export default function CheckoutPage() {
     try {
       const r = await api.post("/checkout", {
         cart_id: cartId,
-        items: cartItems,
+        checkout_id: checkoutId.current,
         email,
         address,
         payment_method: "cod",
         coupon_code: coupon || null,
       });
-      clearCart();
-      navigate(`/order/${r.data.order_id}`, { state: { order: r.data } });
+      navigate(`/order/${r.data.order_id}`, { state: { order: r.data, guest_access_token: r.data.guest_access_token } });
     } catch (err) {
       toast.error(formatApiError(err));
     } finally {
@@ -71,6 +76,10 @@ export default function CheckoutPage() {
       />
     </label>
   );
+
+  if (cartLoading) {
+    return <div className="mx-auto max-w-7xl px-4 py-32 text-center text-stone-500">Loading your saved bag…</div>;
+  }
 
   if (cartItems.length === 0) {
     return (
@@ -155,7 +164,7 @@ export default function CheckoutPage() {
                 <span>Total</span><span data-testid="checkout-total">{inr(total)}</span>
               </div>
             </div>
-            <button type="submit" data-testid="place-order-button" disabled={placing}
+            <button type="submit" data-testid="place-order-button" disabled={placing || cartSaving || cartItems.some((item) => !productsById[item.product_id])}
               className="mt-6 w-full bg-[#121212] py-4 text-[11px] uppercase tracking-[0.22em] text-[#FAF8F5] transition-colors duration-300 hover:bg-[#B38F52] disabled:opacity-50">
               {placing ? "Placing order…" : `Place order — ${inr(total)}`}
             </button>
