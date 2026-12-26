@@ -561,6 +561,8 @@ async def checkout(data: CheckoutInput, request: Request, response: Response):
     except Exception:
         already_saved = await db.orders.find_one({"checkout_id": data.checkout_id}, {"_id": 0})
         if already_saved:
+            if not already_saved.get("user_id"):
+                already_saved["guest_access_token"] = create_guest_order_token(already_saved["order_id"])
             return already_saved
         raise HTTPException(status_code=409, detail="This checkout is already being processed. Please wait a moment before retrying.")
     try:
