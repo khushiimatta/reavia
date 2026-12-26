@@ -10,7 +10,7 @@ import { Banknote } from "lucide-react";
 const EMPTY = { full_name: "", phone: "", line1: "", line2: "", city: "", state: "", pincode: "" };
 
 export default function CheckoutPage() {
-  const { cartId, cartItems, cartSubtotal, productsById, cartLoading, cartSaving, clearCart } = useShop();
+  const { cartId, cartItems, cartSubtotal, productsById, cartLoading, cartSaving, cartError, retryCart, clearCart } = useShop();
   const checkoutId = useRef(window.crypto?.randomUUID?.() || `reavia-${Date.now()}-${Math.random().toString(36).slice(2)}`);
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -80,6 +80,16 @@ export default function CheckoutPage() {
 
   if (cartLoading) {
     return <div className="mx-auto max-w-7xl px-4 py-32 text-center text-stone-500">Loading your saved bag…</div>;
+  }
+
+  if (cartError) {
+    return (
+      <div className="mx-auto max-w-7xl px-4 py-32 text-center sm:px-6">
+        <p className="font-serif-body text-2xl">We couldn't load your bag</p>
+        <p className="mt-3 text-sm text-stone-500">{cartError}</p>
+        <button onClick={retryCart} className="mt-6 border border-[#121212] px-6 py-3 text-[11px] uppercase tracking-[0.18em]">Retry</button>
+      </div>
+    );
   }
 
   if (cartItems.length === 0) {
