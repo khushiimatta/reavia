@@ -539,7 +539,6 @@ async def checkout(data: CheckoutInput, request: Request, response: Response):
         if already_saved:
             return already_saved
         raise HTTPException(status_code=409, detail="This checkout is already being processed. Please wait a moment before retrying.")
-    deducted = []
     try:
         for item in items:
             reservation = {
@@ -558,10 +557,10 @@ async def checkout(data: CheckoutInput, request: Request, response: Response):
         await db.checkout_attempts.update_one({"checkout_id": data.checkout_id},
             {"$set": {"status": "stock_reserved", "reserved_at": now_utc()}})
         await db.orders.insert_one(order)
-        await db.checkout_attempts.update_one({"checkout_id": data.checkout_id},
-            {"$set": {"status": "committed", "order_id": order_id, "completed_at": now_utc()}})
-        await db.carts.update_one({"cart_id": data.cart_id, **owner},
-            {"$set": {"items": [], "status": "converted", "updated_at": now_utc()}})
+        await _recover_checkout_attempt(
+            {"checkout_id": data.checkout_id, "cart_id": data.cart_id, "owner": owner},
+            force=True,
+        )
     except Exception as exc:
         saved = await db.orders.find_one({"checkout_id": data.checkout_id}, {"_id": 0})
         if saved:
@@ -856,7 +855,7 @@ async def _recover_checkout_attempt(attempt: dict, force: bool = False) -> None:
             if started > now_utc() - timedelta(minutes=5):
                 return
 
-    order = await db.orders.find_one({"checkout_id": checkout_id}, {"_id": 1})
+    order = await db.orders.find_one({"checkout_id": checkout_id}, {"_id": 0, "order_id": 1})
     products = await db.products.find(
         {"checkout_reservations.checkout_id": checkout_id},
         {"_id": 0, "product_id": 1, "checkout_reservations": 1},
