@@ -636,10 +636,7 @@ async def get_order(order_id: str, request: Request, email: Optional[str] = None
     if access_token and stored_hash and secrets.compare_digest(_token_hash(access_token), stored_hash):
         order.pop("guest_access_token_hash", None)
         return order
-    if email and order.get("email") == email.lower():
-        order.pop("guest_access_token_hash", None)
-        return order
-    raise HTTPException(status_code=403, detail="This order can only be viewed from the checkout session that placed it.")
+    raise HTTPException(status_code=403, detail="A valid guest order access link is required to view this order.")
 
 
 # ---------------------------------------------------------------- newsletter
