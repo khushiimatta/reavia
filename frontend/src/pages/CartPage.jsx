@@ -5,7 +5,7 @@ import { inr } from "../lib/api";
 import { SectionHeading, Reveal } from "../components/motion/Reveal";
 
 export default function CartPage() {
-  const { cartItems, updateQty, removeFromCart, cartSubtotal, productsById } = useShop();
+  const { cartItems, updateQty, removeFromCart, cartSubtotal, productsById, cartLoading, cartSaving, cartError, retryCart } = useShop();
   const navigate = useNavigate();
   const freeAbove = 2500;
   const progress = Math.min(100, (cartSubtotal / freeAbove) * 100);
@@ -13,7 +13,14 @@ export default function CartPage() {
   return (
     <div data-testid="cart-page" className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
       <SectionHeading eyebrow="Your Bag" title="Pieces you've chosen" />
-      {cartItems.length === 0 ? (
+      {cartLoading ? (
+        <div className="mt-12 border border-[#E7E2D9] px-8 py-20 text-center text-sm text-stone-500">Loading your bag…</div>
+      ) : cartError ? (
+        <div className="mt-12 border border-[#E7E2D9] px-8 py-16 text-center">
+          <p className="text-sm text-stone-600">{cartError}</p>
+          <button onClick={retryCart} className="mt-5 border border-[#121212] px-6 py-3 text-[11px] uppercase tracking-[0.18em]">Retry</button>
+        </div>
+      ) : cartItems.length === 0 ? (
         <Reveal>
           <div data-testid="cart-empty" className="mt-12 border border-[#E7E2D9] px-8 py-24 text-center">
             <p className="font-serif-body text-2xl">Your bag is empty — for now</p>
@@ -29,7 +36,12 @@ export default function CartPage() {
           <div className="col-span-12 space-y-6 lg:col-span-7">
             {cartItems.map((item) => {
               const p = productsById[item.product_id];
-              if (!p) return null;
+              if (!p) return (
+                <div key={`missing-${item.product_id}-${item.size}-${item.color}`} className="flex items-center justify-between border border-amber-200 bg-amber-50 p-4 text-sm">
+                  <span>This item is no longer available. Please remove it to continue.</span>
+                  <button onClick={() => removeFromCart(item)} className="underline">Remove</button>
+                </div>
+              );
               return (
                 <Reveal key={`${item.product_id}|${item.size}|${item.color}`}>
                   <div data-testid={`cart-item-${item.product_id}-${item.size}`} className="flex gap-5 border border-[#E7E2D9] bg-[#FAF7F2] p-4">
@@ -51,9 +63,9 @@ export default function CartPage() {
                       </div>
                       <div className="flex items-center justify-between">
                         <div className="flex items-center border border-[#E7E2D9] bg-white">
-                          <button data-testid={`qty-minus-${item.product_id}-${item.size}`} aria-label="Decrease" onClick={() => updateQty(item, item.qty - 1)} className="px-3 py-2"><Minus size={12} /></button>
+                          <button data-testid={`qty-minus-${item.product_id}-${item.size}`} aria-label="Decrease" onClick={() => updateQty(item, item.qty - 1)} disabled={cartSaving} className="px-3 py-2 disabled:opacity-40"><Minus size={12} /></button>
                           <span className="w-8 text-center text-xs">{item.qty}</span>
-                          <button data-testid={`qty-plus-${item.product_id}-${item.size}`} aria-label="Increase" onClick={() => updateQty(item, Math.min(10, item.qty + 1))} className="px-3 py-2"><Plus size={12} /></button>
+                          <button data-testid={`qty-plus-${item.product_id}-${item.size}`} aria-label="Increase" onClick={() => updateQty(item, Math.min(10, item.qty + 1))} disabled={cartSaving || item.qty >= Math.min(10, p.sizes?.find((s) => s.size === item.size)?.stock ?? 10)} className="px-3 py-2 disabled:opacity-40"><Plus size={12} /></button>
                         </div>
                         <p className="text-sm font-medium">{inr(p.price * item.qty)}</p>
                       </div>
@@ -84,9 +96,9 @@ export default function CartPage() {
                 <span className="text-sm font-medium">Total</span>
                 <span data-testid="cart-total" className="text-lg font-medium">{inr(cartSubtotal)}</span>
               </div>
-              <button onClick={() => navigate("/checkout")} data-testid="checkout-button"
+              <button onClick={() => navigate("/checkout")} disabled={cartSaving || cartItems.some((item) => !productsById[item.product_id])} data-testid="checkout-button"
                 className="mt-6 w-full bg-[#121212] py-4 text-[11px] uppercase tracking-[0.22em] text-[#FAF8F5] transition-colors duration-300 hover:bg-[#B38F52]">
-                Proceed to checkout
+                {cartSaving ? "Saving bag…" : "Proceed to checkout"}
               </button>
               <p className="mt-4 text-center text-[10px] uppercase tracking-[0.16em] text-stone-400">
                 COD available · UPI & cards on secure gateway (coming soon)
