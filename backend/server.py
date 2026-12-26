@@ -524,8 +524,16 @@ async def checkout(data: CheckoutInput, request: Request, response: Response):
     if guest_access_token:
         order["guest_access_token_hash"] = _token_hash(guest_access_token)
 
-    await db.checkout_attempts.update_one({"checkout_id": data.checkout_id},
-        {"$set": {"checkout_id": data.checkout_id, "status": "reserving", "cart_id": data.cart_id, "started_at": now_utc()}}, upsert=True)
+    try:
+        await db.checkout_attempts.insert_one({
+            "checkout_id": data.checkout_id, "status": "reserving",
+            "cart_id": data.cart_id, "started_at": now_utc()
+        })
+    except Exception:
+        already_saved = await db.orders.find_one({"checkout_id": data.checkout_id}, {"_id": 0})
+        if already_saved:
+            return already_saved
+        raise HTTPException(status_code=409, detail="This checkout is already being processed. Please wait a moment before retrying.")
     deducted = []
     try:
         for item in items:
@@ -549,8 +557,7 @@ async def checkout(data: CheckoutInput, request: Request, response: Response):
         for item in reversed(deducted):
             await db.products.update_one({"product_id": item.product_id, "sizes.size": item.size},
                                           {"$inc": {"sizes.$.stock": item.qty}})
-        await db.checkout_attempts.update_one({"checkout_id": data.checkout_id},
-            {"$set": {"status": "rolled_back", "error": str(exc)[:300], "updated_at": now_utc()}})
+        await db.checkout_attempts.delete_one({"checkout_id": data.checkout_id})
         if isinstance(exc, HTTPException):
             raise
         logger.exception("Checkout failed for %s", data.checkout_id)
