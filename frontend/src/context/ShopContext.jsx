@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../lib/api";
 import { useAuth } from "./AuthContext";
 
@@ -20,6 +20,10 @@ export function ShopProvider({ children }) {
   const { user } = useAuth();
   const cartId = useMemo(getCartId, []);
   const [cartItems, setCartItems] = useState([]);
+  const cartItemsRef = useRef([]);
+  const cartRevisionRef = useRef(0);
+  const cartSaveQueueRef = useRef(Promise.resolve());
+  const pendingCartSavesRef = useRef(0);
   const [wishlist, setWishlist] = useState(() => {
     try { return JSON.parse(localStorage.getItem(WISH_KEY)) || []; } catch { return []; }
   });
@@ -32,8 +36,16 @@ export function ShopProvider({ children }) {
   useEffect(() => {
     let active = true;
     setCartLoading(true);
+    const loadRevision = cartRevisionRef.current;
     api.get(`/cart/${cartId}`)
-      .then((r) => { if (active) { setCartItems(r.data.items || []); setCartError(""); } })
+      .then((r) => {
+        if (active && loadRevision === cartRevisionRef.current) {
+          const items = r.data.items || [];
+          cartItemsRef.current = items;
+          setCartItems(items);
+          setCartError("");
+        }
+      })
       .catch(() => { if (active) setCartError("We couldn't load your saved bag. Please retry."); })
       .finally(() => { if (active) setCartLoading(false); });
     return () => { active = false; };
@@ -42,32 +54,44 @@ export function ShopProvider({ children }) {
     if (user) api.get("/wishlist").then((r) => setWishlist(r.data.product_ids || [])).catch(() => {});
   }, [user]);
 
-  const persist = async (items) => {
+  const persist = (items) => {
+    cartItemsRef.current = items;
+    setCartItems(items);
+    const revision = ++cartRevisionRef.current;
+    pendingCartSavesRef.current += 1;
     setCartSaving(true);
     setCartError("");
-    try {
-      const r = await api.put(`/cart/${cartId}`, items);
-      setCartItems(r.data.items || items);
+
+    const save = cartSaveQueueRef.current.catch(() => {}).then(async () => {
+      await api.put(`/cart/${cartId}`, items);
+      if (revision === cartRevisionRef.current) setCartError("");
       return true;
-    } catch {
-      setCartError("Your bag couldn't be saved. Please retry your change.");
+    }).catch(() => {
+      if (revision === cartRevisionRef.current) setCartError("Your bag couldn't be saved. Please retry your change.");
       return false;
-    } finally {
-      setCartSaving(false);
-    }
+    }).finally(() => {
+      pendingCartSavesRef.current = Math.max(0, pendingCartSavesRef.current - 1);
+      if (pendingCartSavesRef.current === 0) setCartSaving(false);
+    });
+
+    cartSaveQueueRef.current = save;
+    return save;
   };
   const keyOf = (i) => `${i.product_id}|${i.size}|${i.color}`;
 
   const addToCart = (item) => {
-    const existing = cartItems.find((i) => keyOf(i) === keyOf(item));
+    const current = cartItemsRef.current;
+    const existing = current.find((i) => keyOf(i) === keyOf(item));
     const next = existing
-      ? cartItems.map((i) => (keyOf(i) === keyOf(item) ? { ...i, qty: Math.min(10, i.qty + item.qty) } : i))
-      : [...cartItems, item];
-    persist(next);
+      ? current.map((i) => (keyOf(i) === keyOf(item) ? { ...i, qty: Math.min(10, i.qty + item.qty) } : i))
+      : [...current, item];
+    return persist(next);
   };
-  const updateQty = (target, qty) =>
-    persist(qty <= 0 ? cartItems.filter((i) => i !== target) : cartItems.map((i) => (i === target ? { ...i, qty } : i)));
-  const removeFromCart = (target) => persist(cartItems.filter((i) => i !== target));
+  const updateQty = (target, qty) => {
+    const current = cartItemsRef.current;
+    return persist(qty <= 0 ? current.filter((i) => i !== target) : current.map((i) => (i === target ? { ...i, qty } : i)));
+  };
+  const removeFromCart = (target) => persist(cartItemsRef.current.filter((i) => i !== target));
   const clearCart = () => persist([]);
 
   const toggleWishlist = (productId) => {
@@ -82,7 +106,19 @@ export function ShopProvider({ children }) {
   const cartSubtotal = cartItems.reduce((s, i) => s + (productsById[i.product_id]?.price || 0) * i.qty, 0);
 
   return (
-    <ShopCtx.Provider value={{ cartId, cartItems, addToCart, updateQty, removeFromCart, clearCart, cartCount, cartSubtotal, wishlist, toggleWishlist, products, productsById, cartLoading, cartSaving, cartError, retryCart: () => { setCartError(""); setCartLoading(true); api.get(`/cart/${cartId}`).then((r) => setCartItems(r.data.items || [])).catch(() => setCartError("We couldn't load your saved bag. Please retry.")).finally(() => setCartLoading(false)); } }}>
+    <ShopCtx.Provider value={{ cartId, cartItems, addToCart, updateQty, removeFromCart, clearCart, cartCount, cartSubtotal, wishlist, toggleWishlist, products, productsById, cartLoading, cartSaving, cartError, retryCart: () => {
+        if (cartError.includes("couldn't be saved")) return persist(cartItemsRef.current);
+        setCartError("");
+        setCartLoading(true);
+        api.get(`/cart/${cartId}`)
+          .then((r) => {
+            const items = r.data.items || [];
+            cartItemsRef.current = items;
+            setCartItems(items);
+          })
+          .catch(() => setCartError("We couldn't load your saved bag. Please retry."))
+          .finally(() => setCartLoading(false));
+      } }}>
       {children}
     </ShopCtx.Provider>
   );
