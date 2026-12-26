@@ -476,6 +476,11 @@ async def checkout(data: CheckoutInput, request: Request, response: Response):
     existing_order = await db.orders.find_one({"checkout_id": data.checkout_id}, {"_id": 0})
     if existing_order:
         return existing_order
+    prior_attempt = await db.checkout_attempts.find_one({"checkout_id": data.checkout_id}, {"_id": 0})
+    if prior_attempt and prior_attempt.get("status") == "rolled_back":
+        await db.checkout_attempts.delete_one({"checkout_id": data.checkout_id, "status": "rolled_back"})
+    elif prior_attempt:
+        raise HTTPException(status_code=409, detail="This checkout is already being processed. Please wait before retrying.")
     owner = await _cart_owner(data.cart_id, request, response)
     cart = await db.carts.find_one({"cart_id": data.cart_id, **owner}, {"_id": 0})
     if not cart or not cart.get("items"):
@@ -527,7 +532,7 @@ async def checkout(data: CheckoutInput, request: Request, response: Response):
     try:
         await db.checkout_attempts.insert_one({
             "checkout_id": data.checkout_id, "status": "reserving",
-            "cart_id": data.cart_id, "started_at": now_utc()
+            "cart_id": data.cart_id, "owner": owner, "started_at": now_utc()
         })
     except Exception:
         already_saved = await db.orders.find_one({"checkout_id": data.checkout_id}, {"_id": 0})
@@ -886,7 +891,7 @@ async def _recover_checkout_attempt(attempt: dict, force: bool = False) -> None:
                       "recovered_at": now_utc()}},
         )
         await db.carts.update_one(
-            {"cart_id": attempt.get("cart_id")},
+            {"cart_id": attempt.get("cart_id"), **attempt.get("owner", {})},
             {"$set": {"items": [], "status": "converted", "updated_at": now_utc()}},
         )
     else:
