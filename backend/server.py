@@ -537,12 +537,19 @@ async def checkout(data: CheckoutInput, request: Request, response: Response):
     deducted = []
     try:
         for item in items:
+            reservation = {
+                "checkout_id": data.checkout_id,
+                "reservation_id": uuid.uuid4().hex,
+                "size": item.size,
+                "qty": item.qty,
+            }
             result = await db.products.update_one(
-                {"product_id": item.product_id, "sizes": {"$elemMatch": {"size": item.size, "stock": {"$gte": item.qty}}}},
-                {"$inc": {"sizes.$.stock": -item.qty}})
+                {"product_id": item.product_id,
+                 "sizes": {"$elemMatch": {"size": item.size, "stock": {"$gte": item.qty}}}},
+                {"$inc": {"sizes.$.stock": -item.qty},
+                 "$push": {"checkout_reservations": reservation}})
             if result.modified_count != 1:
                 raise HTTPException(status_code=409, detail=f"Stock changed for {item.product_id}, size {item.size}. Please review your cart.")
-            deducted.append(item)
         await db.checkout_attempts.update_one({"checkout_id": data.checkout_id},
             {"$set": {"status": "stock_reserved", "reserved_at": now_utc()}})
         await db.orders.insert_one(order)
@@ -554,10 +561,10 @@ async def checkout(data: CheckoutInput, request: Request, response: Response):
         saved = await db.orders.find_one({"checkout_id": data.checkout_id}, {"_id": 0})
         if saved:
             return saved
-        for item in reversed(deducted):
-            await db.products.update_one({"product_id": item.product_id, "sizes.size": item.size},
-                                          {"$inc": {"sizes.$.stock": item.qty}})
-        await db.checkout_attempts.delete_one({"checkout_id": data.checkout_id})
+        await _recover_checkout_attempt(
+            {"checkout_id": data.checkout_id},
+            force=True,
+        )
         if isinstance(exc, HTTPException):
             raise
         logger.exception("Checkout failed for %s", data.checkout_id)
@@ -826,9 +833,86 @@ async def seed_data() -> None:
         ])
 
 
+async def _recover_checkout_attempt(attempt: dict, force: bool = False) -> None:
+    """Finish or safely roll back a journalled checkout after an interruption."""
+    checkout_id = attempt.get("checkout_id")
+    if not checkout_id:
+        return
+    if not force:
+        started = attempt.get("started_at")
+        if isinstance(started, str):
+            try:
+                started = datetime.fromisoformat(started)
+            except ValueError:
+                started = None
+        if isinstance(started, datetime):
+            if started.tzinfo is None:
+                started = started.replace(tzinfo=timezone.utc)
+            if started > now_utc() - timedelta(minutes=5):
+                return
+
+    order = await db.orders.find_one({"checkout_id": checkout_id}, {"_id": 1})
+    products = await db.products.find(
+        {"checkout_reservations.checkout_id": checkout_id},
+        {"_id": 0, "product_id": 1, "checkout_reservations": 1},
+    ).to_list(500)
+
+    for product in products:
+        for reservation in product.get("checkout_reservations", []):
+            if reservation.get("checkout_id") != checkout_id:
+                continue
+            marker = {
+                "checkout_id": checkout_id,
+                "reservation_id": reservation["reservation_id"],
+                "size": reservation["size"],
+                "qty": reservation["qty"],
+            }
+            update = {"$pull": {"checkout_reservations": marker}}
+            if not order:
+                update["$inc"] = {f"sizes.$[matched].stock": int(reservation["qty"])}
+            query = {
+                "product_id": product["product_id"],
+                "checkout_reservations": marker,
+            }
+            if not order:
+                query["sizes"] = {"$elemMatch": {"size": reservation["size"]}}
+            options = {"array_filters": [{"matched.size": reservation["size"]}]} if not order else {}
+            await db.products.update_one(query, update, **options)
+
+    if order:
+        await db.checkout_attempts.update_one(
+            {"checkout_id": checkout_id},
+            {"$set": {"status": "committed", "order_id": order.get("order_id"),
+                      "recovered_at": now_utc()}},
+        )
+        await db.carts.update_one(
+            {"cart_id": attempt.get("cart_id")},
+            {"$set": {"items": [], "status": "converted", "updated_at": now_utc()}},
+        )
+    else:
+        await db.checkout_attempts.update_one(
+            {"checkout_id": checkout_id},
+            {"$set": {"status": "rolled_back", "recovered_at": now_utc()}},
+        )
+
+
+async def recover_pending_checkouts() -> None:
+    """Recover stale attempts on startup; recent attempts are left for live requests."""
+    attempts = await db.checkout_attempts.find(
+        {"status": {"$in": ["reserving", "stock_reserved"]}},
+        {"_id": 0},
+    ).to_list(500)
+    for attempt in attempts:
+        try:
+            await _recover_checkout_attempt(attempt)
+        except Exception:
+            logger.exception("Could not recover checkout attempt %s", attempt.get("checkout_id"))
+
+
 @app.on_event("startup")
 async def startup():
-    app.state.index_task = asyncio.create_task(ensure_indexes())
+    await ensure_indexes()
+    await recover_pending_checkouts()
     asyncio.create_task(seed_data())
 
 
