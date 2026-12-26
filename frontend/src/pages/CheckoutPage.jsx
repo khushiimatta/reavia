@@ -10,7 +10,7 @@ import { Banknote } from "lucide-react";
 const EMPTY = { full_name: "", phone: "", line1: "", line2: "", city: "", state: "", pincode: "" };
 
 export default function CheckoutPage() {
-  const { cartId, cartItems, cartSubtotal, productsById, cartLoading, cartSaving } = useShop();
+  const { cartId, cartItems, cartSubtotal, productsById, cartLoading, cartSaving, clearCart } = useShop();
   const checkoutId = useRef(window.crypto?.randomUUID?.() || `reavia-${Date.now()}-${Math.random().toString(36).slice(2)}`);
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -55,6 +55,7 @@ export default function CheckoutPage() {
         payment_method: "cod",
         coupon_code: coupon || null,
       });
+      await clearCart();
       navigate(`/order/${r.data.order_id}`, { state: { order: r.data, guest_access_token: r.data.guest_access_token } });
     } catch (err) {
       toast.error(formatApiError(err));
