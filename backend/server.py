@@ -1,6 +1,7 @@
 import asyncio
 import os
 import logging
+import hashlib
 import secrets
 import uuid
 from contextlib import suppress
@@ -33,8 +34,9 @@ INDEXES: dict[str, list[IndexModel]] = {
     "users": [IndexModel([("user_id", ASCENDING)], name="user_id", unique=True), IndexModel([("email", ASCENDING)], name="email", unique=True)],
     "user_sessions": [IndexModel([("session_token", ASCENDING)], name="session_token", unique=True), IndexModel([("expires_at", ASCENDING)], name="session_ttl", expireAfterSeconds=0)],
     "products": [IndexModel([("product_id", ASCENDING)], name="product_id", unique=True), IndexModel([("slug", ASCENDING)], name="slug", unique=True), IndexModel([("category", ASCENDING)], name="category"), IndexModel([("palette_family", ASCENDING)], name="palette"), IndexModel([("is_new", ASCENDING), ("is_bestseller", ASCENDING), ("is_featured", ASCENDING)], name="flags")],
-    "orders": [IndexModel([("order_id", ASCENDING)], name="order_id", unique=True), IndexModel([("user_id", ASCENDING)], name="order_user")],
+    "orders": [IndexModel([("order_id", ASCENDING)], name="order_id", unique=True), IndexModel([("user_id", ASCENDING)], name="order_user"), IndexModel([("checkout_id", ASCENDING)], name="order_checkout", unique=True, sparse=True)],
     "carts": [IndexModel([("cart_id", ASCENDING)], name="cart_id", unique=True)],
+    "checkout_attempts": [IndexModel([("checkout_id", ASCENDING)], name="checkout_attempt", unique=True)],
     "wishlists": [IndexModel([("user_id", ASCENDING)], name="wish_user", unique=True)],
     "newsletter_subscribers": [IndexModel([("email", ASCENDING)], name="nl_email", unique=True)],
     "reviews": [IndexModel([("product_id", ASCENDING)], name="rev_product")],
@@ -357,17 +359,71 @@ class CartItem(BaseModel):
     qty: int = Field(ge=1, le=10)
 
 
+GUEST_CART_COOKIE = "reavia_guest_cart"
+
+
+def _token_hash(value: str) -> str:
+    return hashlib.sha256(value.encode("utf-8")).hexdigest()
+
+
+async def _optional_user(request: Request) -> Optional[dict]:
+    try:
+        return await get_current_user(request)
+    except HTTPException:
+        return None
+
+
+async def _cart_owner(cart_id: str, request: Request, response: Response) -> dict:
+    user = await _optional_user(request)
+    guest_token = request.cookies.get(GUEST_CART_COOKIE)
+    if not user and not guest_token:
+        guest_token = secrets.token_urlsafe(32)
+        response.set_cookie(GUEST_CART_COOKIE, guest_token, httponly=True, secure=True, samesite="none",
+                            max_age=60 * 60 * 24 * 30, path="/")
+    existing = await db.carts.find_one({"cart_id": cart_id}, {"_id": 0})
+    if user:
+        owner = {"owner_user_id": user["user_id"]}
+        if existing and existing.get("owner_user_id") == user["user_id"]:
+            return owner
+        if existing and guest_token and existing.get("owner_token_hash") == _token_hash(guest_token):
+            await db.carts.update_one({"cart_id": cart_id, "owner_token_hash": _token_hash(guest_token)},
+                                      {"$set": owner, "$unset": {"owner_token_hash": ""}})
+            return owner
+        if existing and not existing.get("owner_user_id") and not existing.get("owner_token_hash"):
+            await db.carts.update_one({"cart_id": cart_id, "owner_user_id": {"$exists": False},
+                                       "owner_token_hash": {"$exists": False}}, {"$set": {**owner, "items": []}})
+            return owner
+        if existing:
+            raise HTTPException(status_code=403, detail="This cart belongs to another session.")
+        return owner
+    token_hash = _token_hash(guest_token)
+    owner = {"owner_token_hash": token_hash}
+    if existing:
+        if existing.get("owner_user_id"):
+            raise HTTPException(status_code=403, detail="Please sign in to access this cart.")
+        if existing.get("owner_token_hash") == token_hash:
+            return owner
+        if not existing.get("owner_token_hash"):
+            await db.carts.update_one({"cart_id": cart_id, "owner_user_id": {"$exists": False},
+                                       "owner_token_hash": {"$exists": False}}, {"$set": {**owner, "items": []}})
+            return owner
+        raise HTTPException(status_code=403, detail="This cart belongs to another session.")
+    return owner
+
+
 @api_router.get("/cart/{cart_id}")
-async def get_cart(cart_id: str):
-    cart = await db.carts.find_one({"cart_id": cart_id}, {"_id": 0})
+async def get_cart(cart_id: str, request: Request, response: Response):
+    owner = await _cart_owner(cart_id, request, response)
+    cart = await db.carts.find_one({"cart_id": cart_id, **owner}, {"_id": 0})
     return cart or {"cart_id": cart_id, "items": []}
 
 
 @api_router.put("/cart/{cart_id}")
-async def put_cart(cart_id: str, items: List[CartItem]):
-    doc = {"cart_id": cart_id, "items": [i.model_dump() for i in items], "updated_at": now_utc()}
-    await db.carts.update_one({"cart_id": cart_id}, {"$set": doc}, upsert=True)
-    return doc
+async def put_cart(cart_id: str, items: List[CartItem], request: Request, response: Response):
+    owner = await _cart_owner(cart_id, request, response)
+    doc = {"cart_id": cart_id, **owner, "items": [i.model_dump() for i in items], "updated_at": now_utc()}
+    await db.carts.update_one({"cart_id": cart_id, **owner}, {"$set": doc}, upsert=True)
+    return {"cart_id": cart_id, "items": doc["items"], "updated_at": doc["updated_at"]}
 
 
 @api_router.get("/wishlist")
@@ -397,7 +453,7 @@ class Address(BaseModel):
 
 class CheckoutInput(BaseModel):
     cart_id: str
-    items: List[CartItem]
+    checkout_id: str = Field(min_length=16, max_length=80)
     address: Address
     email: EmailStr
     payment_method: Literal["cod"] = "cod"
@@ -412,63 +468,99 @@ async def validate_coupon(code: str = Query(...), subtotal: float = Query(...)):
     if coupon.get("min_order") and subtotal < coupon["min_order"]:
         raise HTTPException(status_code=400, detail=f"Minimum order ₹{coupon['min_order']} for this coupon")
     discount = round(subtotal * coupon["percent"] / 100) if coupon.get("percent") else coupon.get("amount", 0)
-    return {"code": coupon["code"], "discount": discount, "label": coupon.get("label", coupon["code"])}
+    return {"code": coupon["code"], "discount": min(float(subtotal), float(discount)), "label": coupon.get("label", coupon["code"])}
 
 
 @api_router.post("/checkout")
-async def checkout(data: CheckoutInput, request: Request):
-    if not data.items:
-        raise HTTPException(status_code=400, detail="Cart is empty")
-    # inventory validation against live DB
-    line_items = []
-    subtotal = 0.0
-    for item in data.items:
+async def checkout(data: CheckoutInput, request: Request, response: Response):
+    existing_order = await db.orders.find_one({"checkout_id": data.checkout_id}, {"_id": 0})
+    if existing_order:
+        return existing_order
+    owner = await _cart_owner(data.cart_id, request, response)
+    cart = await db.carts.find_one({"cart_id": data.cart_id, **owner}, {"_id": 0})
+    if not cart or not cart.get("items"):
+        raise HTTPException(status_code=400, detail="Your cart is empty. Please add an item before checkout.")
+    try:
+        items = [CartItem.model_validate(item) for item in cart["items"]]
+    except Exception:
+        raise HTTPException(status_code=400, detail="Your cart contains invalid items. Please update your cart.")
+
+    line_items, subtotal = [], 0.0
+    for item in items:
         product = await db.products.find_one({"product_id": item.product_id, "is_active": True}, {"_id": 0})
         if not product:
             raise HTTPException(status_code=400, detail=f"Product unavailable: {item.product_id}")
-        size_entry = next((s for s in product.get("sizes", []) if s["size"] == item.size), None)
+        size_entry = next((x for x in product.get("sizes", []) if x["size"] == item.size), None)
         if not size_entry:
             raise HTTPException(status_code=400, detail=f"Size {item.size} unavailable for {product['name']}")
         if size_entry.get("stock", 0) < item.qty:
-            raise HTTPException(status_code=400, detail=f"Only {size_entry.get('stock', 0)} left of {product['name']} in size {item.size}")
-        color = next((c for c in product.get("colors", []) if c["name"] == item.color), None)
-        if not color:
+            raise HTTPException(status_code=409, detail=f"Only {size_entry.get('stock', 0)} left of {product['name']} in size {item.size}")
+        if not any(x["name"] == item.color for x in product.get("colors", [])):
             raise HTTPException(status_code=400, detail=f"Colour unavailable for {product['name']}")
-        line_items.append({"product_id": product["product_id"], "name": product["name"], "sku": product["sku"],
-                           "size": item.size, "color": item.color, "qty": item.qty, "price": product["price"], "image": product["images"][0] if product.get("images") else None})
-        subtotal += product["price"] * item.qty
+        line_items.append({"product_id": product["product_id"], "name": product["name"], "sku": product.get("sku"),
+                           "size": item.size, "color": item.color, "qty": item.qty, "price": product["price"],
+                           "image": product["images"][0] if product.get("images") else None})
+        subtotal += float(product["price"]) * item.qty
 
     settings = await db.settings.find_one({"key": "store"}, {"_id": 0}) or {}
-    free_above = settings.get("free_shipping_above", 2500)
-    shipping = 0 if subtotal >= free_above else settings.get("shipping_charge", 99)
-    discount = 0
+    shipping = 0 if subtotal >= float(settings.get("free_shipping_above", 2500)) else float(settings.get("shipping_charge", 99))
+    discount = 0.0
     if data.coupon_code:
-        try:
-            coupon = await db.coupons.find_one({"code": data.coupon_code.upper(), "is_active": True}, {"_id": 0})
-            if coupon and (not coupon.get("min_order") or subtotal >= coupon["min_order"]):
-                discount = round(subtotal * coupon["percent"] / 100) if coupon.get("percent") else coupon.get("amount", 0)
-        except Exception:
-            discount = 0
-    total = subtotal - discount + shipping
-
+        coupon = await db.coupons.find_one({"code": data.coupon_code.upper(), "is_active": True}, {"_id": 0})
+        if not coupon:
+            raise HTTPException(status_code=400, detail="This coupon is invalid or has expired.")
+        if coupon.get("min_order") and subtotal < float(coupon["min_order"]):
+            raise HTTPException(status_code=400, detail=f"Minimum order ₹{coupon['min_order']} required for this coupon.")
+        raw = round(subtotal * float(coupon.get("percent", 0)) / 100) if coupon.get("percent") else float(coupon.get("amount", 0))
+        discount = min(subtotal, raw)
+    total = max(0.0, subtotal - discount + shipping)
+    user = await _optional_user(request)
+    guest_access_token = None if user else secrets.token_urlsafe(32)
     order_id = f"RV-{datetime.now(timezone.utc).strftime('%y%m%d')}-{secrets.token_hex(3).upper()}"
-    order = {"order_id": order_id, "user_id": None, "email": data.email.lower(), "items": line_items,
-             "address": data.address.model_dump(), "subtotal": subtotal, "discount": discount, "shipping": shipping, "total": total,
+    order = {"order_id": order_id, "checkout_id": data.checkout_id, "user_id": user["user_id"] if user else None,
+             "email": data.email.lower(), "items": line_items, "address": data.address.model_dump(),
+             "subtotal": subtotal, "discount": discount, "shipping": shipping, "total": total,
              "payment_method": "cod", "payment_status": "pending", "status": "confirmed", "created_at": now_utc()}
-    # attach user if logged in
-    try:
-        user = await get_current_user(request)
-        order["user_id"] = user["user_id"]
-    except HTTPException:
-        pass
-    await db.orders.insert_one(order)
-    # decrement stock
-    for item in data.items:
-        await db.products.update_one({"product_id": item.product_id, "sizes.size": item.size}, {"$inc": {"sizes.$.stock": -item.qty}})
-    await db.carts.update_one({"cart_id": data.cart_id}, {"$set": {"items": [], "status": "converted", "updated_at": now_utc()}})
-    order.pop("_id", None)
-    return order
+    if guest_access_token:
+        order["guest_access_token_hash"] = _token_hash(guest_access_token)
 
+    await db.checkout_attempts.update_one({"checkout_id": data.checkout_id},
+        {"$set": {"checkout_id": data.checkout_id, "status": "reserving", "cart_id": data.cart_id, "started_at": now_utc()}}, upsert=True)
+    deducted = []
+    try:
+        for item in items:
+            result = await db.products.update_one(
+                {"product_id": item.product_id, "sizes": {"$elemMatch": {"size": item.size, "stock": {"$gte": item.qty}}}},
+                {"$inc": {"sizes.$.stock": -item.qty}})
+            if result.modified_count != 1:
+                raise HTTPException(status_code=409, detail=f"Stock changed for {item.product_id}, size {item.size}. Please review your cart.")
+            deducted.append(item)
+        await db.checkout_attempts.update_one({"checkout_id": data.checkout_id},
+            {"$set": {"status": "stock_reserved", "reserved_at": now_utc()}})
+        await db.orders.insert_one(order)
+        await db.checkout_attempts.update_one({"checkout_id": data.checkout_id},
+            {"$set": {"status": "committed", "order_id": order_id, "completed_at": now_utc()}})
+        await db.carts.update_one({"cart_id": data.cart_id, **owner},
+            {"$set": {"items": [], "status": "converted", "updated_at": now_utc()}})
+    except Exception as exc:
+        saved = await db.orders.find_one({"checkout_id": data.checkout_id}, {"_id": 0})
+        if saved:
+            return saved
+        for item in reversed(deducted):
+            await db.products.update_one({"product_id": item.product_id, "sizes.size": item.size},
+                                          {"$inc": {"sizes.$.stock": item.qty}})
+        await db.checkout_attempts.update_one({"checkout_id": data.checkout_id},
+            {"$set": {"status": "rolled_back", "error": str(exc)[:300], "updated_at": now_utc()}})
+        if isinstance(exc, HTTPException):
+            raise
+        logger.exception("Checkout failed for %s", data.checkout_id)
+        raise HTTPException(status_code=500, detail="We couldn't complete your order. Your cart has been kept; please try again.")
+
+    order.pop("_id", None)
+    order.pop("guest_access_token_hash", None)
+    if guest_access_token:
+        order["guest_access_token"] = guest_access_token
+    return order
 
 @api_router.get("/orders")
 async def my_orders(user: dict = Depends(get_current_user)):
@@ -476,21 +568,23 @@ async def my_orders(user: dict = Depends(get_current_user)):
 
 
 @api_router.get("/orders/{order_id}")
-async def get_order(order_id: str, request: Request, email: Optional[str] = None):
+async def get_order(order_id: str, request: Request, email: Optional[str] = None, access_token: Optional[str] = None):
     order = await db.orders.find_one({"order_id": order_id}, {"_id": 0})
     if not order:
         raise HTTPException(status_code=404, detail="Order not found")
+    user = await _optional_user(request)
     if order.get("user_id"):
-        try:
-            user = await get_current_user(request)
-            if user["user_id"] == order["user_id"] or user.get("role") == "admin":
-                return order
-        except HTTPException:
-            pass
+        if user and (user["user_id"] == order["user_id"] or user.get("role") == "admin"):
+            return order
         raise HTTPException(status_code=403, detail="Not authorised to view this order")
-    if email and order.get("email") == email.lower():
+    stored_hash = order.get("guest_access_token_hash")
+    if access_token and stored_hash and secrets.compare_digest(_token_hash(access_token), stored_hash):
+        order.pop("guest_access_token_hash", None)
         return order
-    raise HTTPException(status_code=403, detail="Provide the email used at checkout to track this order")
+    if email and order.get("email") == email.lower():
+        order.pop("guest_access_token_hash", None)
+        return order
+    raise HTTPException(status_code=403, detail="This order can only be viewed from the checkout session that placed it.")
 
 
 # ---------------------------------------------------------------- newsletter
