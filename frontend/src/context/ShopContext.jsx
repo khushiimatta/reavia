@@ -24,16 +24,37 @@ export function ShopProvider({ children }) {
     try { return JSON.parse(localStorage.getItem(WISH_KEY)) || []; } catch { return []; }
   });
   const [products, setProducts] = useState([]);
+  const [cartLoading, setCartLoading] = useState(true);
+  const [cartSaving, setCartSaving] = useState(false);
+  const [cartError, setCartError] = useState("");
 
   useEffect(() => { api.get("/products?limit=100").then((r) => setProducts(r.data)).catch(() => {}); }, []);
-  useEffect(() => { api.get(`/cart/${cartId}`).then((r) => setCartItems(r.data.items || [])).catch(() => {}); }, [cartId]);
+  useEffect(() => {
+    let active = true;
+    setCartLoading(true);
+    api.get(`/cart/${cartId}`)
+      .then((r) => { if (active) { setCartItems(r.data.items || []); setCartError(""); } })
+      .catch(() => { if (active) setCartError("We couldn't load your saved bag. Please retry."); })
+      .finally(() => { if (active) setCartLoading(false); });
+    return () => { active = false; };
+  }, [cartId]);
   useEffect(() => {
     if (user) api.get("/wishlist").then((r) => setWishlist(r.data.product_ids || [])).catch(() => {});
   }, [user]);
 
-  const persist = (items) => {
-    setCartItems(items);
-    api.put(`/cart/${cartId}`, items).catch(() => {});
+  const persist = async (items) => {
+    setCartSaving(true);
+    setCartError("");
+    try {
+      const r = await api.put(`/cart/${cartId}`, items);
+      setCartItems(r.data.items || items);
+      return true;
+    } catch {
+      setCartError("Your bag couldn't be saved. Please retry your change.");
+      return false;
+    } finally {
+      setCartSaving(false);
+    }
   };
   const keyOf = (i) => `${i.product_id}|${i.size}|${i.color}`;
 
@@ -61,7 +82,7 @@ export function ShopProvider({ children }) {
   const cartSubtotal = cartItems.reduce((s, i) => s + (productsById[i.product_id]?.price || 0) * i.qty, 0);
 
   return (
-    <ShopCtx.Provider value={{ cartId, cartItems, addToCart, updateQty, removeFromCart, clearCart, cartCount, cartSubtotal, wishlist, toggleWishlist, products, productsById }}>
+    <ShopCtx.Provider value={{ cartId, cartItems, addToCart, updateQty, removeFromCart, clearCart, cartCount, cartSubtotal, wishlist, toggleWishlist, products, productsById, cartLoading, cartSaving, cartError, retryCart: () => { setCartError(""); setCartLoading(true); api.get(`/cart/${cartId}`).then((r) => setCartItems(r.data.items || [])).catch(() => setCartError("We couldn't load your saved bag. Please retry.")).finally(() => setCartLoading(false)); } }}>
       {children}
     </ShopCtx.Provider>
   );
