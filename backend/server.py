@@ -366,6 +366,11 @@ def _token_hash(value: str) -> str:
     return hashlib.sha256(value.encode("utf-8")).hexdigest()
 
 
+def create_guest_order_token(order_id: str) -> str:
+    payload = {"sub": order_id, "type": "guest_order", "exp": now_utc() + timedelta(days=30)}
+    return jwt.encode(payload, get_jwt_secret(), algorithm=JWT_ALGORITHM)
+
+
 async def _optional_user(request: Request) -> Optional[dict]:
     try:
         return await get_current_user(request)
@@ -390,9 +395,19 @@ async def _cart_owner(cart_id: str, request: Request, response: Response) -> dic
                                       {"$set": owner, "$unset": {"owner_token_hash": ""}})
             return owner
         if existing and not existing.get("owner_user_id") and not existing.get("owner_token_hash"):
-            await db.carts.update_one({"cart_id": cart_id, "owner_user_id": {"$exists": False},
-                                       "owner_token_hash": {"$exists": False}}, {"$set": {**owner, "items": []}})
-            return owner
+            legacy_filter = {
+                "cart_id": cart_id,
+                "$and": [
+                    {"$or": [{"owner_user_id": {"$exists": False}}, {"owner_user_id": None}]},
+                    {"$or": [{"owner_token_hash": {"$exists": False}}, {"owner_token_hash": None}]},
+                ],
+            }
+            claimed = await db.carts.update_one(legacy_filter, {"$set": owner})
+            if claimed.modified_count == 1:
+                return owner
+            refreshed = await db.carts.find_one({"cart_id": cart_id}, {"_id": 0})
+            if refreshed and refreshed.get("owner_user_id") == user["user_id"]:
+                return owner
         if existing:
             raise HTTPException(status_code=403, detail="This cart belongs to another session.")
         return owner
@@ -404,9 +419,19 @@ async def _cart_owner(cart_id: str, request: Request, response: Response) -> dic
         if existing.get("owner_token_hash") == token_hash:
             return owner
         if not existing.get("owner_token_hash"):
-            await db.carts.update_one({"cart_id": cart_id, "owner_user_id": {"$exists": False},
-                                       "owner_token_hash": {"$exists": False}}, {"$set": {**owner, "items": []}})
-            return owner
+            legacy_filter = {
+                "cart_id": cart_id,
+                "$and": [
+                    {"$or": [{"owner_user_id": {"$exists": False}}, {"owner_user_id": None}]},
+                    {"$or": [{"owner_token_hash": {"$exists": False}}, {"owner_token_hash": None}]},
+                ],
+            }
+            claimed = await db.carts.update_one(legacy_filter, {"$set": owner})
+            if claimed.modified_count == 1:
+                return owner
+            refreshed = await db.carts.find_one({"cart_id": cart_id}, {"_id": 0})
+            if refreshed and refreshed.get("owner_token_hash") == token_hash:
+                return owner
         raise HTTPException(status_code=403, detail="This cart belongs to another session.")
     return owner
 
@@ -475,6 +500,8 @@ async def validate_coupon(code: str = Query(...), subtotal: float = Query(...)):
 async def checkout(data: CheckoutInput, request: Request, response: Response):
     existing_order = await db.orders.find_one({"checkout_id": data.checkout_id}, {"_id": 0})
     if existing_order:
+        if not existing_order.get("user_id"):
+            existing_order["guest_access_token"] = create_guest_order_token(existing_order["order_id"])
         return existing_order
     prior_attempt = await db.checkout_attempts.find_one({"checkout_id": data.checkout_id}, {"_id": 0})
     if prior_attempt and prior_attempt.get("status") == "rolled_back":
@@ -520,15 +547,12 @@ async def checkout(data: CheckoutInput, request: Request, response: Response):
         discount = min(subtotal, raw)
     total = max(0.0, subtotal - discount + shipping)
     user = await _optional_user(request)
-    guest_access_token = None if user else secrets.token_urlsafe(32)
     order_id = f"RV-{datetime.now(timezone.utc).strftime('%y%m%d')}-{secrets.token_hex(3).upper()}"
+    guest_access_token = None if user else create_guest_order_token(order_id)
     order = {"order_id": order_id, "checkout_id": data.checkout_id, "user_id": user["user_id"] if user else None,
              "email": data.email.lower(), "items": line_items, "address": data.address.model_dump(),
              "subtotal": subtotal, "discount": discount, "shipping": shipping, "total": total,
              "payment_method": "cod", "payment_status": "pending", "status": "confirmed", "created_at": now_utc()}
-    if guest_access_token:
-        order["guest_access_token_hash"] = _token_hash(guest_access_token)
-
     try:
         await db.checkout_attempts.insert_one({
             "checkout_id": data.checkout_id, "status": "reserving",
@@ -564,6 +588,8 @@ async def checkout(data: CheckoutInput, request: Request, response: Response):
     except Exception as exc:
         saved = await db.orders.find_one({"checkout_id": data.checkout_id}, {"_id": 0})
         if saved:
+            if not saved.get("user_id"):
+                saved["guest_access_token"] = create_guest_order_token(saved["order_id"])
             return saved
         await _recover_checkout_attempt(
             {"checkout_id": data.checkout_id},
@@ -595,6 +621,15 @@ async def get_order(order_id: str, request: Request, email: Optional[str] = None
         if user and (user["user_id"] == order["user_id"] or user.get("role") == "admin"):
             return order
         raise HTTPException(status_code=403, detail="Not authorised to view this order")
+    if access_token:
+        try:
+            payload = jwt.decode(access_token, get_jwt_secret(), algorithms=[JWT_ALGORITHM])
+        except jwt.InvalidTokenError:
+            payload = {}
+        if payload.get("type") == "guest_order" and payload.get("sub") == order_id:
+            order.pop("guest_access_token_hash", None)
+            return order
+    # Backward compatibility for guest orders created before signed access tokens.
     stored_hash = order.get("guest_access_token_hash")
     if access_token and stored_hash and secrets.compare_digest(_token_hash(access_token), stored_hash):
         order.pop("guest_access_token_hash", None)
