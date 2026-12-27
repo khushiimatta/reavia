@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { Instagram, MessageCircle } from "lucide-react";
-import { Logo, Monogram } from "./Logo";
+import { Logo } from "./Logo";
 
 const SHOP_LINKS = [
   { to: "/shop?sort=newest", label: "New Arrivals" },
@@ -23,10 +23,7 @@ export function Footer() {
     <footer data-testid="site-footer" className="border-t border-[#E7E2D9] bg-[#121212] text-[#EAE3D2]">
       <div className="mx-auto grid max-w-7xl gap-12 px-4 py-16 sm:grid-cols-2 sm:px-6 lg:grid-cols-4 lg:px-8">
         <div>
-          <div className="flex items-center gap-2.5 text-[#FAF8F5]">
-            <Monogram className="h-8 w-8" />
-            <Logo className="text-xl" />
-          </div>
+          <Logo className="text-2xl text-[#FAF8F5]" />
           <p className="mt-5 max-w-xs text-sm font-light leading-relaxed text-stone-400">
             Modern silhouettes. Atelier craft. Statement tops designed in India, made for living artfully.
           </p>

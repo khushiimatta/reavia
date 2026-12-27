@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
-import { Heart, Menu, Search, ShoppingBag, User, X } from "lucide-react";
+import { Heart, Menu, Palette, Search, ShoppingBag, User, X } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { useShop } from "../../context/ShopContext";
-import { Logo, Monogram } from "./Logo";
+import { Logo } from "./Logo";
 
 const NAV = [
   { to: "/", label: "Home" },
@@ -11,6 +11,7 @@ const NAV = [
   { to: "/shop", label: "Shop" },
   { to: "/collections", label: "Collections" },
   { to: "/outfit-studio", label: "Outfit Studio" },
+  { to: "/colour-studio", label: "Colour Studio" },
   { to: "/story", label: "Our Story" },
   { to: "/journal", label: "Journal" },
 ];
@@ -48,7 +49,7 @@ export function Header() {
           <button data-testid="mobile-menu-button" aria-label="Open menu" className="lg:hidden" onClick={() => setMenuOpen(true)}>
             <Menu size={20} />
           </button>
-          <nav data-testid="primary-nav" className="hidden flex-1 items-center gap-7 lg:flex">
+          <nav data-testid="primary-nav" className="hidden flex-1 items-center gap-6 xl:flex">
             {NAV.slice(0, 4).map((item) => (
               <NavLink key={item.label} to={item.to} data-testid={`nav-${item.label.toLowerCase().replace(/\s+/g, "-")}`}
                 className="link-underline text-[11px] uppercase tracking-[0.2em] text-stone-700 hover:text-stone-950">
@@ -56,15 +57,14 @@ export function Header() {
               </NavLink>
             ))}
           </nav>
-          <Link to="/" className="flex items-center gap-2.5" aria-label="REAVIA home">
-            <Monogram className="h-7 w-7 text-[#121212]" />
-            <Logo className="text-lg" />
+          <Link to="/" className="flex items-center px-4" aria-label="REAVIA home">
+            <Logo className="text-xl" />
           </Link>
           <div className="flex flex-1 items-center justify-end gap-5">
-            <nav className="hidden items-center gap-7 lg:flex">
+            <nav className="hidden items-center gap-6 xl:flex">
               {NAV.slice(4).map((item) => (
                 <NavLink key={item.label} to={item.to} data-testid={`nav-${item.label.toLowerCase().replace(/\s+/g, "-")}`}
-                  className={`link-underline text-[11px] uppercase tracking-[0.2em] ${item.label === "Outfit Studio" ? "text-[#B38F52]" : "text-stone-700"} hover:text-stone-950`}>
+                  className={`link-underline text-[11px] uppercase tracking-[0.2em] ${item.label === "Outfit Studio" || item.label === "Colour Studio" ? "cv-accent-text" : "text-stone-700"} hover:text-stone-950`}>
                   {item.label}
                 </NavLink>
               ))}
@@ -72,13 +72,16 @@ export function Header() {
             <button data-testid="search-toggle-button" aria-label="Search" onClick={() => setSearchOpen((v) => !v)} className="text-stone-700 hover:text-stone-950">
               <Search size={18} />
             </button>
-            <Link to="/account" data-testid="account-link" aria-label="Account" className="hidden text-stone-700 hover:text-stone-950 sm:block">
+            <Link to="/colour-studio" data-testid="colour-studio-link" aria-label="Colour Studio" className="hidden text-stone-700 hover:text-stone-950 sm:block">
+              <Palette size={18} />
+            </Link>
+            <Link to="/wardrobe" data-testid="account-link" aria-label="My Wardrobe" className="hidden text-stone-700 hover:text-stone-950 sm:block">
               <User size={18} />
             </Link>
-            <Link to="/account?tab=wishlist" data-testid="wishlist-link" aria-label="Wishlist" className="relative hidden text-stone-700 hover:text-stone-950 sm:block">
+            <Link to="/wardrobe?tab=wishlist" data-testid="wishlist-link" aria-label="Wishlist" className="relative hidden text-stone-700 hover:text-stone-950 sm:block">
               <Heart size={18} />
               {wishlist.length > 0 && (
-                <span data-testid="wishlist-count-badge" className="absolute -right-2 -top-2 grid h-4 w-4 place-items-center rounded-full bg-[#C8A265] text-[9px] font-semibold text-[#121212]">
+                <span data-testid="wishlist-count-badge" className="absolute -right-2 -top-2 grid h-4 w-4 place-items-center rounded-full cv-accent-bg text-[9px] font-semibold text-white">
                   {wishlist.length}
                 </span>
               )}
@@ -124,8 +127,11 @@ export function Header() {
                 {item.label}
               </NavLink>
             ))}
-            <NavLink to="/account" onClick={() => setMenuOpen(false)} data-testid="mobile-nav-account" className="py-4 font-serif-body text-2xl">
-              {user ? "My Account" : "Sign In"}
+            <NavLink to="/colour-studio" onClick={() => setMenuOpen(false)} data-testid="mobile-nav-colour-studio" className="py-4 font-serif-body text-2xl cv-accent-text">
+              Colour Studio
+            </NavLink>
+            <NavLink to="/wardrobe" onClick={() => setMenuOpen(false)} data-testid="mobile-nav-account" className="py-4 font-serif-body text-2xl">
+              {user ? "My Wardrobe" : "Sign In"}
             </NavLink>
           </nav>
         </div>

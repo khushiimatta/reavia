@@ -536,6 +536,30 @@ async def delete_outfit(outfit_id: str, user: dict = Depends(get_current_user)):
     return {"ok": True}
 
 
+# ---------------------------------------------------------------- inspiration feed
+
+@api_router.get("/inspiration")
+async def inspiration_feed():
+    pins = await db.inspiration_pins.find({"is_active": True}, {"_id": 0}).to_list(60)
+    product_ids = [p.get("product_id") for p in pins if p.get("product_id")]
+    products = await db.products.find({"product_id": {"$in": product_ids}}, {"_id": 0, "product_id": 1, "name": 1, "price": 1, "mrp": 1}).to_list(60)
+    pmap = {p["product_id"]: p for p in products}
+    out = []
+    for pin in pins:
+        pid = pin.get("product_id")
+        prod = pmap.get(pid)
+        out.append({
+            "pin_id": pin["pin_id"],
+            "title": pin.get("title", ""),
+            "image": pin.get("image"),
+            "ratio": pin.get("ratio", 1.33),
+            "product_id": pid if prod else None,
+            "product_name": prod["name"] if prod else None,
+            "price": prod["price"] if prod else None,
+        })
+    return out
+
+
 # ---------------------------------------------------------------- journal
 
 @api_router.get("/journal")
@@ -696,6 +720,22 @@ STYLING_ITEMS = [
      "palette_family": "Warm Earth", "note": "Styling inspiration", "is_active": True},
 ]
 
+FLATLAY_POS = {"top": {"x": 10, "y": 4, "w": 80, "z": 1}, "bottom": {"x": 14, "y": 40, "w": 72, "z": 2}, "shoes": {"x": 30, "y": 74, "w": 40, "z": 3}, "accessory": {"x": 66, "y": 16, "w": 26, "z": 4}}
+
+
+INSPIRATION_PINS = [
+    {"pin_id": "pin-01", "title": "Golden hour in the Aurelia", "image": "https://images.unsplash.com/photo-1740069730187-ecb90018bed2?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA3MDB8MHwxfHNlYXJjaHwyfHx3b21hbiUyMGVsZWdhbnQlMjBzdGF0ZW1lbnQlMjBibG91c2UlMjBvdXRkb29yJTIwc3RyZWV0JTIwc3R5bGUlMjBlZGl0b3JpYWx8ZW58MHx8fHwxNzk2MTM5MDc0fDA&ixlib=rb-4.1.0&q=85", "ratio": 1.4, "product_id": "rv-st-01", "is_active": True},
+    {"pin_id": "pin-02", "title": "Sculpted noir, gallery night", "image": "https://images.unsplash.com/photo-1645996830718-127f7e4f74fc?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDk1Nzd8MHwxfHNlYXJjaHw0fHx3b21hbiUyMHdlYXJpbmclMjBjaGljJTIwc2lsayUyMHRvcCUyMGZhc2hpb24lMjBzdHVkaW8lMjBlZGl0b3JpYWx8ZW58MHx8fHwxNzk2MTM5MDc0fDA&ixlib=rb-4.1.0&q=85", "ratio": 1.5, "product_id": "rv-st-02", "is_active": True},
+    {"pin_id": "pin-03", "title": "Champagne bias drape", "image": "https://images.unsplash.com/photo-1664076458686-3449062080ac?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDk1Nzd8MHwxfHNlYXJjaHwxfHx3b21hbiUyMHdlYXJpbmclMjBjaGljJTIwc2lsayUyMHRvcCUyMGZhc2hpb24lMjBzdHVkaW8lMjBlZGl0b3JpYWx8ZW58MHx8fHwxNzk2MTM5MDc0fDA&ixlib=rb-4.1.0&q=85", "ratio": 1.3, "product_id": "rv-st-03", "is_active": True},
+    {"pin_id": "pin-04", "title": "Tiered romance, brunch hour", "image": "https://images.unsplash.com/photo-1751385489358-05fbf5fafb0c?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA3MDB8MHwxfHNlYXJjaHwzfHx3b21hbiUyMGVsZWdhbnQlMjBzdGF0ZW1lbnQlMjBibG91c2UlMjBvdXRkb29yJTIwc3RyZWV0JTIwc3R5bGUlMjBlZGl0b3JpYWx8ZW58MHx8fHwxNzk2MTM5MDc0fDA&ixlib=rb-4.1.0&q=85", "ratio": 1.45, "product_id": "rv-st-04", "is_active": True},
+    {"pin_id": "pin-05", "title": "Corsetry, reimagined", "image": "https://images.unsplash.com/photo-1659522761084-79196b64abe4?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDk1Nzd8MHwxfHNlYXJjaHwyfHx3b21hbiUyMHdlYXJpbmclMjBjaGljJTIwc2lsayUyMHRvcCUyMGZhc2hpb24lMjBzdHVkaW8lMjBlZGl0b3JpYWx8ZW58MHx8fHwxNzk2MTM5MDc0fDA&ixlib=rb-4.1.0&q=85", "ratio": 1.35, "product_id": "rv-st-05", "is_active": True},
+    {"pin_id": "pin-06", "title": "Ochre wrap, creative work", "image": "https://images.unsplash.com/photo-1571513800374-df1bbe650e56?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzMzl8MHwxfHNlYXJjaHwxfHxmYXNoaW9uJTIwbW9kZWwlMjBwb3J0cmFpdCUyMGx1eHVyeSUyMGNsb3RoaW5nJTIwYWVzdGhldGljJTIwY3JlYW0lMjByb3NlfGVufDB8fHx8MTc5NjEzOTA3NHww&ixlib=rb-4.1.0&q=85", "ratio": 1.25, "product_id": "rv-st-06", "is_active": True},
+    {"pin_id": "pin-07", "title": "Effortless layering mood", "image": "https://images.unsplash.com/photo-1589351189946-b8eb5e170ba6?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA3MDB8MHwxfHNlYXJjaHwxfHx3b21hbiUyMGVsZWdhbnQlMjBzdGF0ZW1lbnQlMjBibG91c2UlMjBvdXRkb29yJTIwc3RyZWV0JTIwc3R5bGUlMjBlZGl0b3JpYWx8ZW58MHx8fHwxNzk2MTM5MDc0fDA&ixlib=rb-4.1.0&q=85", "ratio": 1.5, "product_id": None, "is_active": True},
+    {"pin_id": "pin-08", "title": "Sunlit terracotta & ivory", "image": "https://images.pexels.com/photos/41274612/pexels-photo-41274612.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940", "ratio": 1.2, "product_id": None, "is_active": True},
+    {"pin_id": "pin-09", "title": "Metropolitan muse", "image": "https://images.pexels.com/photos/19909750/pexels-photo-19909750.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940", "ratio": 1.4, "product_id": None, "is_active": True},
+    {"pin_id": "pin-10", "title": "Sheer organza detail", "image": "https://images.unsplash.com/photo-1779406970957-71df0abe57f8?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzMzl8MHwxfHNlYXJjaHw0fHxmYXNoaW9uJTIwbW9kZWwlMjBwb3J0cmFpdCUyMGx1eHVyeSUyMGNsb3RoaW5nJTIwYWVzdGhldGljJTIwY3JlYW0lMjByb3NlfGVufDB8fHx8MTc5NjEzOTA3NHww&ixlib=rb-4.1.0&q=85", "ratio": 1.35, "product_id": None, "is_active": True},
+]
+
 
 async def seed_data() -> None:
     if await db.products.count_documents({}) == 0:
@@ -707,6 +747,8 @@ async def seed_data() -> None:
         await db.journal_articles.insert_many(JOURNAL)
     if await db.styling_items.count_documents({}) == 0:
         await db.styling_items.insert_many(STYLING_ITEMS)
+    if await db.inspiration_pins.count_documents({}) == 0:
+        await db.inspiration_pins.insert_many(INSPIRATION_PINS)
     if await db.settings.count_documents({"key": "store"}) == 0:
         await db.settings.insert_one({"key": "store", "free_shipping_above": 2500, "shipping_charge": 99,
                                       "whatsapp_number": "+919999999999", "cod_enabled": True})

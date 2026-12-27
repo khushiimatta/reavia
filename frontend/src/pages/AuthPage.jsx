@@ -14,7 +14,7 @@ export default function AuthPage() {
   const [busy, setBusy] = useState(false);
 
   if (user) {
-    navigate(user.role === "admin" ? "/admin" : "/account", { replace: true });
+    navigate(user.role === "admin" ? "/admin" : "/wardrobe", { replace: true });
     return null;
   }
 
